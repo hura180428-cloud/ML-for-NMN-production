@@ -1,4 +1,4 @@
- data were collected from Professor Kim Beom Soo's paper
+# Data was collected from Professor Kim Beom Soo's paper
 # NMN production by enzyme catalyst method
 
 from pathlib import Path
