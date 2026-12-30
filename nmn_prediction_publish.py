@@ -5,7 +5,7 @@ from pathlib import Path
 import joblib
 import matplotlib
 
-matplotlib.use("Agg")  # save figures to files, no window
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -30,11 +30,10 @@ TARGET = "nmn_mM"
 # ---- Scatter plots coloured by point density: each feature vs the target -----------------------
 GRAPH_OUT = Path(r"D:\R\graph")
 GRAPH_OUT.mkdir(parents=True, exist_ok=True)
-all_data = pd.concat([train, test], ignore_index=True)  # original rows, before oversampling
+all_data = pd.concat([train, test], ignore_index=True)  
 
 
 def point_density(x, y):
-    """Point density from a 2D Gaussian KDE on standardised axes (0 if the KDE is singular)."""
     xy = np.vstack([(x - x.mean()) / (x.std() or 1), (y - y.mean()) / (y.std() or 1)])
     try:
         return gaussian_kde(xy)(xy)
@@ -45,7 +44,7 @@ def point_density(x, y):
 def density_scatter(ax, feat):
     x, y = all_data[feat].to_numpy(float), all_data[TARGET].to_numpy(float)
     d = point_density(x, y)
-    order = d.argsort()  # densest points drawn last, on top
+    order = d.argsort()
     sc = ax.scatter(x[order], y[order], c=d[order], cmap="Reds", s=22, edgecolor="none", alpha=0.9)
     ax.set_xlabel(feat)
     ax.set_ylabel(TARGET)
@@ -56,7 +55,7 @@ def density_scatter(ax, feat):
     return sc
 
 
-fig, axes = plt.subplots(2, 2, figsize=(10, 8), dpi=150, layout="constrained")  # all features in one figure
+fig, axes = plt.subplots(2, 2, figsize=(10, 8), dpi=150, layout="constrained") 
 for ax, feat in zip(axes.ravel(), FEATURES):
     sc = density_scatter(ax, feat)
 fig.colorbar(sc, ax=axes, label="point density", shrink=0.8)
@@ -157,10 +156,8 @@ plt.close(fig)
 # Split train / test first (before oversampling).
 X_train, y_train = train[FEATURES], train[TARGET]
 X_test, y_test = test[FEATURES], test[TARGET]
-groups_train = train["condition_id"]  # for GroupKFold so replicates stay in the same fold
+groups_train = train["condition_id"] 
 
-# Oversample (with replacement) the conditions that have fewer rows, up to the size of the largest one.
-# Only the training set is oversampled; the test set stays untouched.
 max_n = groups_train.value_counts().max()
 idx = np.concatenate([
     np.concatenate([g.index.to_numpy(),
@@ -178,8 +175,6 @@ preprocessor = ColumnTransformer([
 X_train = preprocessor.fit_transform(X_train)
 X_test = preprocessor.transform(X_test)
 
-# Load the saved LazyPredict result (D:\R\NMN_prediction\lazy_results.csv); it is sorted best first.
-# To regenerate it, run LazyRegressor(...).fit(X_train, X_test, y_train, y_test) and save the table there.
 LAZY_OUT = Path(r"D:\R\NMN_prediction")
 LAZY_OUT.mkdir(parents=True, exist_ok=True)
 lazy_models = pd.read_csv(LAZY_OUT / "lazy_results.csv", index_col=0)
@@ -272,8 +267,8 @@ axes.ravel()[-1].legend(handles, labels, loc="center", fontsize=12, markerscale=
 fig.savefig(GRAPH_OUT / "prediction_performance_top5.png")
 plt.close(fig)
 
-# ---- Feature importance (permutation importance on the test set, drop in R² when a feature is shuffled)
-# Permutation importance works for every model (HistGradientBoosting has no feature_importances_).
+# ---- Feature importance
+# Permutation importance works for every model
 imp_rows = []
 fig, axes = plt.subplots(2, 3, figsize=(14, 7), dpi=150, layout="constrained")
 for ax, row in zip(axes.ravel(), tuned_results.itertuples()):
